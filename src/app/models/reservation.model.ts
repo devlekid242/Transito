@@ -11,7 +11,7 @@ export interface ReservationTicket {
 
 export interface ReservationRefund {
   status: string; // e.g. 'REFUNDED_COMPLETED'
-  amount: string;
+  amount: number | string;
 }
 
 export interface Reservation {
