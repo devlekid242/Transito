@@ -63,11 +63,10 @@ export class BookingFormPage implements OnInit, OnDestroy {
   // et par la config momoOperators des paramètres système côté back.
   selectedOperator: string | null = null;
 
-  // Frais de service + taux mobile money, chargés depuis l'API publique
-  // (voir PublicPaymentConfigController). Ne jamais coder ces valeurs en
-  // dur : un admin peut les modifier à tout moment depuis le back-office.
+  // Configuration de tarification chargée depuis l'API publique.
   paymentConfig: PaymentConfig | null = null;
-  momoFeeAmount = 0;
+  gatewayFeeAmount = 0;
+  pricingConfigError: string | null = null;
 
   tripDetails: any = {
     origin: '',
@@ -77,7 +76,7 @@ export class BookingFormPage implements OnInit, OnDestroy {
     arrivalTime: '',
     agencyName: '',
     agencyLogo: '',
-    serviceFee: 500,
+    serviceFee: null,
     busLicensePlate: '',
   };
 
@@ -177,12 +176,19 @@ export class BookingFormPage implements OnInit, OnDestroy {
     this.paymentConfigService
       .getConfig()
       .pipe(takeUntil(this.destroy$))
-      .subscribe((config) => {
-        this.paymentConfig = config;
-        // Le frais de service affiché avant même le chargement du trajet
-        // vient désormais de l'API, plus d'une valeur figée à 500.
-        this.tripDetails.serviceFee = config.platformFee;
-        this.updateTotals();
+      .subscribe({
+        next: (config) => {
+          this.paymentConfig = config;
+          this.pricingConfigError = null;
+          this.tripDetails.serviceFee = config.serviceFee;
+          this.updateTotals();
+        },
+        error: () => {
+          this.paymentConfig = null;
+          this.pricingConfigError =
+            'Le tarif ne peut pas être calculé pour le moment. Réessayez plus tard.';
+          this.updateTotals();
+        },
       });
 
     this.route.params.pipe(takeUntil(this.destroy$)).subscribe((params) => {
@@ -228,7 +234,7 @@ export class BookingFormPage implements OnInit, OnDestroy {
               'fr-FR',
               { hour: '2-digit', minute: '2-digit' },
             ),
-            serviceFee: this.paymentConfig?.platformFee ?? this.tripDetails.serviceFee,
+            serviceFee: this.paymentConfig?.serviceFee ?? null,
             // Champs optionnels selon ce que renvoie l'API trajet ; utilisés pour
             // enrichir le reçu (nom d'agence, immatriculation du bus).
             agencyName:
@@ -411,28 +417,37 @@ export class BookingFormPage implements OnInit, OnDestroy {
       ? this.passengers.length * this.trip.pricePerSeat
       : 0;
 
-    const baseAmount = this.ticketSubtotal + this.tripDetails.serviceFee;
+    if (!this.trip || !this.paymentConfig) {
+      this.gatewayFeeAmount = 0;
+      this.totalAmountToPay = 0;
+      return;
+    }
 
-    this.momoFeeAmount = this.paymentConfig
-      ? this.paymentConfigService.computeMomoFee(
-          this.paymentConfig,
-          this.selectedOperator,
-          baseAmount,
-        )
-      : 0;
-
-    this.totalAmountToPay = baseAmount + this.momoFeeAmount;
+    try {
+      const pricing = this.paymentConfigService.calculatePricing(
+        this.paymentConfig,
+        this.trip.pricePerSeat,
+        this.passengers.length,
+      );
+      this.ticketSubtotal = pricing.ticketAmount;
+      this.tripDetails.serviceFee = this.paymentConfig.serviceFee;
+      this.gatewayFeeAmount = pricing.gatewayFeeAmount;
+      this.totalAmountToPay = pricing.totalAmount;
+      this.pricingConfigError = null;
+    } catch (error) {
+      if (!(error instanceof RangeError)) {
+        throw error;
+      }
+      this.pricingConfigError = error.message;
+      this.gatewayFeeAmount = 0;
+      this.totalAmountToPay = 0;
+    }
   }
 
-  /** Taux (%) de l'opérateur momo actuellement sélectionné, pour affichage. */
-  get selectedOperatorRate(): number | null {
-    if (!this.paymentConfig || !this.selectedOperator) {
-      return null;
-    }
-    const operator = this.paymentConfig.momoOperators.find(
-      (op) => op.id === this.selectedOperator,
-    );
-    return operator ? operator.collectionFeeRate : null;
+  get gatewayRateLabel(): string | null {
+    return this.paymentConfig
+      ? (this.paymentConfig.gatewayRateBps / 100).toFixed(2).replace(/\.?0+$/, '')
+      : null;
   }
 
   selectOperator(operatorId: string) {
@@ -441,6 +456,14 @@ export class BookingFormPage implements OnInit, OnDestroy {
   }
 
   async processPayment() {
+    if (!this.paymentConfig || this.pricingConfigError) {
+      await this.notificationService.showErrorAlert(
+        this.pricingConfigError ??
+          'Le tarif de réservation est indisponible. Réessayez plus tard.',
+      );
+      return;
+    }
+
     // Validations strictes
     const invalidPassenger = this.passengers.find(
       (p) => !p.fullName || !p.phoneNumber,

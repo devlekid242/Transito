@@ -24,6 +24,13 @@
   <main
     class="w-full max-w-[480px] mx-auto px-5 py-6 flex flex-col gap-6 pb-28"
   >
+    <div
+      *ngIf="pricingConfigError"
+      class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+      role="alert"
+    >
+      {{ pricingConfigError }}
+    </div>
     <div class="w-full relative px-2 mb-2 no-print">
       <div
         class="absolute top-1/2 left-0 w-full h-[3px] bg-surface-container-low -translate-y-1/2 rounded-full"
@@ -589,24 +596,19 @@
               <i class="fa-solid fa-circle-info text-[10px] text-outline"></i
             ></span>
             <span class="font-bold"
-              >{{ tripDetails.serviceFee | number:'1.0-0' }} FCFA</span
+              >{{ tripDetails.serviceFee * passengers.length | number:'1.0-0' }} FCFA</span
             >
           </div>
           <div class="flex justify-between items-center">
             <span class="text-on-surface-variant font-medium">
-              Frais mobile money
-              <ng-container *ngIf="selectedOperatorRate as rate"
+              Frais passerelle
+              <ng-container *ngIf="gatewayRateLabel as rate"
                 >({{ rate }}%)</ng-container
               >
             </span>
-            <span class="font-bold" *ngIf="selectedOperator; else noOperator"
-              >{{ momoFeeAmount | number:'1.0-0' }} FCFA</span
+            <span class="font-bold"
+              >{{ gatewayFeeAmount | number:'1.0-0' }} FCFA</span
             >
-            <ng-template #noOperator>
-              <span class="text-xs text-on-surface-variant italic"
-                >Choisir un opérateur ci-dessous</span
-              >
-            </ng-template>
           </div>
           <div
             class="pt-4 mt-2 border-t border-outline-variant/20 flex justify-between items-end"
@@ -659,9 +661,6 @@
               ></i>
             </div>
             <span class="text-xs font-black text-on-surface">{{ operator.name }}</span>
-            <span class="text-[10px] text-on-surface-variant"
-              >+{{ operator.collectionFeeRate }}%</span
-            >
             <div
               *ngIf="selectedOperator === operator.id"
               class="absolute top-2 right-2"
