@@ -12,7 +12,7 @@ import {
   LocalNotifications,
   ActionPerformed as LocalActionPerformed,
 } from '@capacitor/local-notifications';
-import { environment } from '../../environments/environment';
+import { environment } from '../../environments/environment.prod';
 import { UiNotificationService } from './ui-notification.service';
 
 /**

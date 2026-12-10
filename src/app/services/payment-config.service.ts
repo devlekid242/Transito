@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
-import { environment } from '../../environments/environment';
+import { environment } from '../../environments/environment.prod';
 
 export interface MomoOperatorPublicConfig {
   id: string;
@@ -30,9 +30,7 @@ export class PaymentConfigService {
    */
   getConfig(): Observable<PaymentConfig> {
     return this.http
-      .get<PaymentConfigResponse>(
-        `${environment.apiUrl}/public/payment-config`
-      )
+      .get<PaymentConfigResponse>(`${environment.apiUrl}/public/payment-config`)
       .pipe(
         map((response) => {
           if (
@@ -60,7 +58,12 @@ export class PaymentConfigService {
     config: PaymentConfig,
     ticketPrice: number,
     passengerCount: number
-  ): { ticketAmount: number; serviceFeeAmount: number; gatewayFeeAmount: number; totalAmount: number } {
+  ): {
+    ticketAmount: number;
+    serviceFeeAmount: number;
+    gatewayFeeAmount: number;
+    totalAmount: number;
+  } {
     if (
       !Number.isSafeInteger(ticketPrice) ||
       ticketPrice < 0 ||
@@ -72,15 +75,17 @@ export class PaymentConfigService {
     }
     const perPassengerBase = ticketPrice + config.serviceFee;
     const baseAmount = perPassengerBase * passengerCount;
-    if (!Number.isSafeInteger(perPassengerBase) || !Number.isSafeInteger(baseAmount)) {
+    if (
+      !Number.isSafeInteger(perPassengerBase) ||
+      !Number.isSafeInteger(baseAmount)
+    ) {
       throw new RangeError('Montant de réservation hors limites.');
     }
     const denominator = 10_000 - config.gatewayRateBps;
     const quotient = Math.floor(baseAmount / denominator);
     const remainder = baseAmount % denominator;
     const totalAmount =
-      quotient * 10_000 +
-      Math.ceil((remainder * 10_000) / denominator);
+      quotient * 10_000 + Math.ceil((remainder * 10_000) / denominator);
     if (!Number.isSafeInteger(totalAmount)) {
       throw new RangeError('Montant de réservation hors limites.');
     }

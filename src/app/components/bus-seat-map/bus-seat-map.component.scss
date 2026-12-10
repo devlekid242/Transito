@@ -1,0 +1,10 @@
+:host {
+  display: block;
+}
+
+/* Respecte la préférence « réduire les animations » du système. */
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none !important;
+  }
+}

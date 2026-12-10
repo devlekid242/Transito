@@ -12,3 +12,15 @@
 .animate-pulse {
   animation: pulse-subtle 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
+
+/* Barre d'action : respecte la zone sûre en bas (iPhone / gestes Android)
+   au lieu d'un pb-10 fixe. */
+.action-bar {
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse {
+    animation: none;
+  }
+}

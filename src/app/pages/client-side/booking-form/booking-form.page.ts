@@ -28,6 +28,12 @@ import {
   PaymentService,
 } from '../../../services';
 import { UiNotificationService } from '../../../services/ui-notification.service';
+// Adaptez ce chemin à l'emplacement où vous placez le composant.
+import { BusSeatMapComponent } from '../../../components/bus-seat-map/bus-seat-map.component';
+import {
+  parseSeatLayout,
+  seatLabel as buildSeatLabel,
+} from '../../../utils/seat-layout.util';
 import {
   PaymentConfigService,
   PaymentConfig,
@@ -45,6 +51,7 @@ import {
     IonContent,
     IonHeader,
     QRCodeComponent,
+    BusSeatMapComponent,
   ],
 })
 export class BookingFormPage implements OnInit, OnDestroy {
@@ -88,6 +95,9 @@ export class BookingFormPage implements OnInit, OnDestroy {
   // Gestion des sièges : le client peut choisir précisément ses places ou laisser
   // le backend attribuer automatiquement les premières places disponibles.
   seatCapacity = 0;
+  // Disposition du bus fournie par le backend (bus.seatLayout), 2+2 par défaut.
+  seatLeftColumns = 2;
+  seatRightColumns = 2;
   takenSeats: number[] = [];
   selectedSeatNumbers: number[] = [];
   seatSelectionMode: 'auto' | 'manual' = 'auto';
@@ -322,6 +332,10 @@ export class BookingFormPage implements OnInit, OnDestroy {
       0;
 
     this.seatCapacity = Number(rawCapacity) || 0;
+
+    const layout = parseSeatLayout((trip as any).bus?.seatLayout);
+    this.seatLeftColumns = layout.left;
+    this.seatRightColumns = layout.right;
     this.takenSeats = [];
     this.selectedSeatNumbers = [];
     this.seatSelectionMode = 'auto';
@@ -368,6 +382,19 @@ export class BookingFormPage implements OnInit, OnDestroy {
     return this.selectedSeatNumbers.includes(seat);
   }
 
+  /** Étiquette d'une place (A1, B3…) à partir de son numéro, pour l'affichage. */
+  seatDisplay(seat: number | string): string {
+    return buildSeatLabel(seat, this.seatCapacity, {
+      left: this.seatLeftColumns,
+      right: this.seatRightColumns,
+    });
+  }
+
+  /** Nombre de places restant à choisir (une par passager). */
+  get seatsToPick(): number {
+    return Math.max(0, this.passengers.length - this.selectedSeatNumbers.length);
+  }
+
   toggleSeat(seat: number) {
     if (
       this.seatSelectionMode !== 'manual' ||
@@ -384,6 +411,11 @@ export class BookingFormPage implements OnInit, OnDestroy {
     }
 
     if (this.selectedSeatNumbers.length >= this.passengers.length) {
+      // Un seul passager : toucher une autre place remplace simplement la
+      // sélection (évite un clic « mort » qui ne réagit pas).
+      if (this.passengers.length === 1) {
+        this.selectedSeatNumbers = [seat];
+      }
       return;
     }
 

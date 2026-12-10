@@ -4,10 +4,21 @@ import { IonContent, IonHeader, NavController } from '@ionic/angular';
 import { ActivatedRoute } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import { TripDetail, TripPoint } from '../../../models';
+import { TripDetail } from '../../../models';
 import { TripService } from '../../../services';
 import { UiNotificationService } from '../../../services/ui-notification.service';
 import { environment } from 'src/environments/environment.prod';
+
+/** Équipements à bord (clés identiques à Bus::AMENITIES côté backend). */
+const AMENITY_META: Record<string, { label: string; icon: string }> = {
+  wifi: { label: 'Wi-Fi', icon: 'fa-wifi' },
+  climatisation: { label: 'Climatisation', icon: 'fa-snowflake' },
+  ventilation: { label: 'Ventilation', icon: 'fa-fan' },
+  toilettes: { label: 'Toilettes', icon: 'fa-restroom' },
+  television: { label: 'Télévision', icon: 'fa-tv' },
+  prises_usb: { label: 'Prises USB', icon: 'fa-plug' },
+  sieges_inclinables: { label: 'Sièges inclinables', icon: 'fa-chair' },
+};
 
 @Component({
   selector: 'app-trip-detail',
@@ -22,10 +33,6 @@ export class TripDetailPage implements OnInit, OnDestroy {
   trip: TripDetail | null = null;
   isLoading = true;
   loadError = false;
-
-  // Points sélectionnés par le voyageur (par défaut : ceux renvoyés par l'API).
-  selectedBoardingPoint: TripPoint | null = null;
-  selectedDeboardingPoint: TripPoint | null = null;
 
   private tripId: string | null = null;
   private destroy$ = new Subject<void>();
@@ -62,8 +69,6 @@ export class TripDetailPage implements OnInit, OnDestroy {
       .subscribe({
         next: (trip) => {
           this.trip = trip;
-          this.selectedBoardingPoint = trip.departurePoint;
-          this.selectedDeboardingPoint = trip.arrivalPoint;
           this.isLoading = false;
         },
         error: (err) => {
@@ -74,12 +79,28 @@ export class TripDetailPage implements OnInit, OnDestroy {
       });
   }
 
-  selectBoardingPoint(point: TripPoint): void {
-    this.selectedBoardingPoint = point;
+  /**
+   * Équipements du bus. Le cast passe par unknown tant que l'interface
+   * TripDetail.bus (models) n'a pas `amenities?: string[]` ; à retirer ensuite.
+   */
+  get amenities(): { label: string; icon: string }[] {
+    const keys =
+      (this.trip?.bus as unknown as { amenities?: string[] } | undefined)?.amenities ?? [];
+    return keys
+      .filter((key) => !!AMENITY_META[key])
+      .map((key) => AMENITY_META[key]);
   }
 
-  selectDeboardingPoint(point: TripPoint): void {
-    this.selectedDeboardingPoint = point;
+  /** Alerte les voyageurs quand il reste peu de places (seuil historique : 10). */
+  get isLowSeats(): boolean {
+    return !!this.trip && this.trip.availableSeats < 10;
+  }
+
+  /** Largeur (en %) de la jauge des places restantes. */
+  get seatsLeftPercent(): number {
+    if (!this.trip || !this.trip.maxSeats) return 0;
+    const ratio = (this.trip.availableSeats / this.trip.maxSeats) * 100;
+    return Math.min(100, Math.max(0, Math.round(ratio)));
   }
 
   async proceedToBooking(): Promise<void> {
@@ -93,21 +114,9 @@ export class TripDetailPage implements OnInit, OnDestroy {
       return;
     }
 
-    if (!this.selectedBoardingPoint || !this.selectedDeboardingPoint) {
-      await this.notificationService.showInfoAlert(
-        "Veuillez choisir un point d'embarquement et de débarquement.",
-        'Sélection requise'
-      );
-      return;
-    }
-
-    this.navCtrl.navigateForward(`/booking-form/${this.trip.id}`, {
-      state: {
-        trip: this.trip,
-        boardingPointId: this.selectedBoardingPoint.id,
-        deboardingPointId: this.selectedDeboardingPoint.id,
-      },
-    });
+    // Le choix des points de montée/descente et des places se fait dans
+    // booking-form (qui recharge lui-même le voyage via l'id de la route).
+    this.navCtrl.navigateForward(`/booking-form/${this.trip.id}`);
   }
 
   goBack(): void {

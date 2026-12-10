@@ -1,0 +1,135 @@
+<div class="flex flex-col gap-4">
+  <p
+    *ngIf="loading"
+    class="text-center text-xs text-on-surface-variant"
+    role="status"
+  >
+    Vérification des places disponibles…
+  </p>
+
+  <div
+    class="mx-auto w-full max-w-[340px] transition-opacity"
+    [class.opacity-50]="loading"
+  >
+    <!-- Carrosserie : face avant arrondie, arrière plus droit -->
+    <div
+      class="rounded-t-[3.5rem] rounded-b-[1.5rem] border-2 border-outline-variant/40 bg-surface-container-low/50 px-4 pb-4 pt-5"
+    >
+      <!-- Cabine : chauffeur à gauche, porte à droite -->
+      <div
+        class="mb-4 flex items-center justify-between border-b-2 border-dashed border-outline-variant/40 px-1 pb-3 text-on-surface-variant/60"
+      >
+        <div class="flex items-center gap-2">
+          <svg
+            width="26"
+            height="26"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="2" />
+            <path d="M3.5 10.5 10 12M20.5 10.5 14 12M12 14v7" />
+          </svg>
+          <span class="text-[11px] font-semibold">Chauffeur</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-[11px] font-semibold">Porte</span>
+          <i class="fa-solid fa-door-open text-xs" aria-hidden="true"></i>
+        </div>
+      </div>
+
+      <!-- Lettres des colonnes (A, B | C, D…) -->
+      <div
+        class="mb-1.5 grid gap-2 text-center text-[11px] font-bold text-on-surface-variant/60"
+        [style.grid-template-columns]="gridTemplate"
+        aria-hidden="true"
+      >
+        <span *ngFor="let col of leftHeaders">{{ col.letter }}</span>
+        <span></span>
+        <span *ngFor="let col of rightHeaders">{{ col.letter }}</span>
+      </div>
+
+      <!-- Rangées de sièges -->
+      <div class="flex flex-col gap-2" role="group" aria-label="Plan du bus">
+        <div
+          *ngFor="let row of rows; trackBy: trackRow"
+          class="grid items-center gap-2"
+          [style.grid-template-columns]="gridTemplate"
+        >
+          <ng-container *ngFor="let seat of row.left">
+            <ng-container
+              *ngTemplateOutlet="seatTpl; context: { $implicit: seat }"
+            ></ng-container>
+          </ng-container>
+          <div aria-hidden="true"></div>
+          <ng-container *ngFor="let seat of row.right">
+            <ng-container
+              *ngTemplateOutlet="seatTpl; context: { $implicit: seat }"
+            ></ng-container>
+          </ng-container>
+        </div>
+      </div>
+
+      <p
+        class="mt-4 text-center text-[11px] font-medium text-on-surface-variant/50"
+      >
+        Arrière du bus
+      </p>
+    </div>
+  </div>
+
+  <ul
+    class="flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-[11px] text-on-surface-variant"
+  >
+    <li class="flex items-center gap-1.5">
+      <span
+        class="h-4 w-4 rounded-t-md rounded-b-sm border-2 border-outline-variant/40 bg-surface-container-lowest"
+      ></span>
+      Libre
+    </li>
+    <li class="flex items-center gap-1.5">
+      <span
+        class="h-4 w-4 rounded-t-md rounded-b-sm border-2 border-primary bg-primary"
+      ></span>
+      Votre choix
+    </li>
+    <li class="flex items-center gap-1.5">
+      <span
+        class="h-4 w-4 rounded-t-md rounded-b-sm border-2 border-transparent bg-surface-container"
+      ></span>
+      Occupée
+    </li>
+  </ul>
+</div>
+
+<!-- Un siège : dossier arrondi + assise -->
+<ng-template #seatTpl let-seat>
+  <div *ngIf="seat === null" aria-hidden="true"></div>
+  <button
+    *ngIf="seat !== null"
+    type="button"
+    (click)="onSeat(seat)"
+    [disabled]="isLocked(seat)"
+    [attr.aria-label]="seatLabel(seat)"
+    [attr.aria-pressed]="isSelected(seat)"
+    class="relative flex h-11 w-full items-start justify-center rounded-t-2xl rounded-b-lg border-2 pt-1.5 transition-all duration-150"
+    [ngClass]="seatClasses(seat)"
+  >
+    <i
+      *ngIf="isTaken(seat)"
+      class="fa-solid fa-user text-[10px]"
+      aria-hidden="true"
+    ></i>
+    <span *ngIf="!isTaken(seat)" class="text-[11px] font-black leading-none">{{
+      labelOf(seat)
+    }}</span>
+    <span
+      class="absolute inset-x-1.5 bottom-1 h-1.5 rounded-md"
+      [ngClass]="cushionClasses(seat)"
+    ></span>
+  </button>
+</ng-template>

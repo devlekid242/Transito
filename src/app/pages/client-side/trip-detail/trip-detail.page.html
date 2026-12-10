@@ -23,28 +23,38 @@
 </ion-header>
 
 <ion-content class="bg-background">
-  <main class="px-5 py-6 max-w-[480px] mx-auto pb-32">
+  <main class="px-5 py-6 max-w-[480px] mx-auto pb-36">
 
-    <!-- Squelette de chargement -->
-    <div *ngIf="isLoading" class="space-y-4">
-      <div class="bg-surface-container-lowest rounded-[2rem] p-5 space-y-4 shadow-sm border border-outline-variant/10">
-        <div class="flex items-center gap-3">
-          <div class="w-12 h-12 bg-surface-container rounded-xl animate-pulse"></div>
-          <div class="space-y-2 flex-1">
-            <div class="h-4 bg-surface-container rounded w-32 animate-pulse"></div>
-            <div class="h-3 bg-surface-container rounded w-20 animate-pulse"></div>
+    <!-- Squelette de chargement (même forme que le contenu final) -->
+    <div *ngIf="isLoading" class="space-y-4" aria-busy="true">
+      <div class="bg-surface-container-lowest rounded-[2rem] p-5 shadow-sm border border-outline-variant/10 space-y-5">
+        <div class="h-4 bg-surface-container rounded w-40 animate-pulse"></div>
+        <div class="space-y-6">
+          <div class="flex gap-4">
+            <div class="w-3.5 h-3.5 rounded-full bg-surface-container animate-pulse mt-1.5"></div>
+            <div class="space-y-2 flex-1">
+              <div class="h-5 bg-surface-container rounded w-16 animate-pulse"></div>
+              <div class="h-3 bg-surface-container rounded w-28 animate-pulse"></div>
+            </div>
+          </div>
+          <div class="flex gap-4">
+            <div class="w-3.5 h-3.5 rounded-full bg-surface-container animate-pulse mt-1.5"></div>
+            <div class="space-y-2 flex-1">
+              <div class="h-5 bg-surface-container rounded w-16 animate-pulse"></div>
+              <div class="h-3 bg-surface-container rounded w-28 animate-pulse"></div>
+            </div>
           </div>
         </div>
-        <div class="h-24 bg-surface-container-low rounded-2xl animate-pulse"></div>
       </div>
-      <div class="h-40 bg-surface-container-lowest rounded-[2rem] shadow-sm border border-outline-variant/10 animate-pulse"></div>
-      <div class="h-32 bg-surface-container-lowest rounded-[2rem] shadow-sm border border-outline-variant/10 animate-pulse"></div>
+      <div class="h-36 bg-surface-container-lowest rounded-[2rem] shadow-sm border border-outline-variant/10 animate-pulse"></div>
+      <div class="h-24 bg-surface-container-lowest rounded-[2rem] shadow-sm border border-outline-variant/10 animate-pulse"></div>
     </div>
 
     <!-- Erreur de chargement -->
     <div
       *ngIf="!isLoading && loadError"
       class="flex flex-col items-center justify-center py-14 text-center bg-surface-container-lowest rounded-[2rem] p-6 border border-dashed border-outline-variant/60 shadow-sm"
+      role="alert"
     >
       <div class="w-16 h-16 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant/40 mb-4 shadow-inner">
         <i class="fa-solid fa-triangle-exclamation text-2xl"></i>
@@ -64,158 +74,193 @@
     <!-- Contenu -->
     <div *ngIf="!isLoading && !loadError && trip" class="space-y-4">
 
-      <!-- Carte agence -->
-      <div class="bg-surface-container-lowest border border-outline-variant/20 rounded-[2rem] p-5 shadow-sm soft-shadow">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl bg-surface-container-low flex items-center justify-center text-secondary font-display-lg font-bold text-sm uppercase shadow-inner border border-outline-variant/10">
-              <img
-                *ngIf="trip.agencyLogo"
-                [src]="baseApiUrl + trip.agencyLogo"
-                alt="Logo"
-                class="w-full h-full object-cover rounded-xl"
-              />
-              <span *ngIf="!trip.agencyLogo">{{ trip.agencyName | slice:0:2 }}</span>
-            </div>
-            <div>
-              <h2 class="font-bold text-sm text-on-surface tracking-tight">{{ trip.agencyName }}</h2>
-              <p class="text-[11px] text-on-surface-variant/70 font-medium" *ngIf="trip.bus">
-                Bus {{ trip.bus.registrationNumber }} · {{ trip.bus.capacity }} places
-              </p>
-            </div>
-          </div>
+      <!-- 1. Itinéraire : date, horaires, arrêts -->
+      <section class="bg-surface-container-lowest border border-outline-variant/20 rounded-[2rem] p-5 soft-shadow">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-sm font-black text-on-surface capitalize">
+            {{ formatDisplayDate(trip.tripDate || trip.departureDate) }}
+          </h2>
           <span
             [ngClass]="trip.category === 'VIP' ? 'bg-amber-500/10 text-amber-700 border-amber-500/20' : 'bg-secondary-container text-on-secondary-container border-outline-variant/30'"
-            class="text-[9px] font-black uppercase px-2.5 py-1 rounded-lg border tracking-wider whitespace-nowrap"
+            class="text-[11px] font-bold px-2.5 py-1 rounded-lg border whitespace-nowrap"
           >
             <i class="fa-solid" [ngClass]="trip.category === 'VIP' ? 'fa-crown mr-1' : 'fa-bus mr-1'"></i>
             {{ trip.category }}
           </span>
         </div>
 
-        <div class="mt-4 text-center">
-          <span class="font-title-lg text-sm font-black text-on-surface capitalize">
-            {{ formatDisplayDate(trip.tripDate || trip.departureDate) }}
-          </span>
-        </div>
-
-        <!-- Timeline départ / arrivée -->
-        <div class="mt-3.5 py-3 bg-surface-container-low/60 rounded-2xl px-4 flex justify-between items-center relative">
-          <div class="flex flex-col">
-            <span class="text-[11px] font-semibold text-on-surface-variant/70">Départ</span>
-            <span class="font-title-lg text-base font-black text-on-surface">{{ trip.departureTimeOfDay }}</span>
-            <span class="text-[11px] font-semibold text-on-surface-variant/70">{{ trip.departureCity }}</span>
-          </div>
-
-          <div class="flex-1 px-4 flex flex-col items-center justify-center relative mx-2">
-            <div class="w-full border-t-2 border-dashed border-outline-variant/60 relative top-[1px]"></div>
-            <div class="absolute bg-surface-container-lowest px-2.5 py-0.5 rounded-full border border-outline-variant/30 text-[10px] font-bold text-on-surface-variant/80 -mt-[1px] shadow-sm flex items-center gap-1">
-              <i class="fa-solid fa-clock text-[9px] text-primary"></i>
-              <span>{{ formatDuration(trip.departureTimeOfDay, trip.arrivalTimeOfDay) }}</span>
+        <ol class="mt-5">
+          <!-- Départ -->
+          <li class="flex gap-4">
+            <div class="flex flex-col items-center">
+              <span class="w-3.5 h-3.5 rounded-full bg-primary ring-4 ring-primary/15 mt-1.5"></span>
+              <span class="flex-1 w-0 border-l-2 border-dashed border-outline-variant/60 my-1.5"></span>
             </div>
+            <div class="flex-1 min-w-0 pb-6">
+              <p class="font-title-lg text-xl font-black text-on-surface leading-none">
+                {{ trip.departureTimeOfDay }}
+              </p>
+              <p class="text-sm font-bold text-on-surface mt-1.5">{{ trip.departureCity }}</p>
+
+              <div *ngIf="trip.boardingPoints?.length" class="mt-3">
+                <p class="text-[11px] font-semibold text-on-surface-variant/70 mb-1.5">
+                  Montée possible à
+                </p>
+                <ul class="space-y-2">
+                  <li *ngFor="let point of trip.boardingPoints" class="flex items-start gap-2">
+                    <i class="fa-solid fa-location-dot text-primary/70 text-[11px] mt-1"></i>
+                    <span class="min-w-0 text-xs">
+                      <span class="font-semibold text-on-surface">{{ point.name }}</span>
+                      <span *ngIf="point.address" class="block text-on-surface-variant/70 leading-relaxed">{{ point.address }}</span>
+                    </span>
+                  </li>
+                </ul>
+              </div>
+
+              <p class="mt-4 inline-flex items-center gap-1.5 rounded-full bg-surface-container-low px-3 py-1 text-[11px] font-bold text-on-surface-variant">
+                <i class="fa-solid fa-clock text-[10px] text-primary"></i>
+                {{ formatDuration(trip.departureTimeOfDay, trip.arrivalTimeOfDay) }} de trajet
+              </p>
+            </div>
+          </li>
+
+          <!-- Arrivée -->
+          <li class="flex gap-4">
+            <div class="flex flex-col items-center">
+              <span class="w-3.5 h-3.5 rounded-full border-[3px] border-secondary bg-surface-container-lowest mt-1.5"></span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="font-title-lg text-xl font-black text-on-surface leading-none">
+                {{ trip.arrivalTimeOfDay }}
+              </p>
+              <p class="text-sm font-bold text-on-surface mt-1.5">{{ trip.arrivalCity }}</p>
+
+              <div *ngIf="trip.deboardingPoints?.length" class="mt-3">
+                <p class="text-[11px] font-semibold text-on-surface-variant/70 mb-1.5">
+                  Descente possible à
+                </p>
+                <ul class="space-y-2">
+                  <li *ngFor="let point of trip.deboardingPoints" class="flex items-start gap-2">
+                    <i class="fa-solid fa-location-dot text-secondary/70 text-[11px] mt-1"></i>
+                    <span class="min-w-0 text-xs">
+                      <span class="font-semibold text-on-surface">{{ point.name }}</span>
+                      <span *ngIf="point.address" class="block text-on-surface-variant/70 leading-relaxed">{{ point.address }}</span>
+                    </span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- 2. Agence et bus -->
+      <section class="bg-surface-container-lowest border border-outline-variant/20 rounded-[2rem] p-5 shadow-sm">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-xl bg-surface-container-low flex items-center justify-center text-secondary font-display-lg font-bold text-sm uppercase shadow-inner border border-outline-variant/10 overflow-hidden">
+            <img
+              *ngIf="trip.agencyLogo"
+              [src]="baseApiUrl + trip.agencyLogo"
+              alt="Logo de {{ trip.agencyName }}"
+              class="w-full h-full object-cover"
+            />
+            <span *ngIf="!trip.agencyLogo">{{ trip.agencyName | slice:0:2 }}</span>
           </div>
-
-          <div class="flex flex-col text-right">
-            <span class="text-[11px] font-semibold text-on-surface-variant/70">Arrivée</span>
-            <span class="font-title-lg text-base font-black text-on-surface">{{ trip.arrivalTimeOfDay }}</span>
-            <span class="text-[11px] font-semibold text-on-surface-variant/70">{{ trip.arrivalCity }}</span>
+          <div class="min-w-0">
+            <h2 class="font-bold text-sm text-on-surface tracking-tight truncate">{{ trip.agencyName }}</h2>
+            <p class="text-[11px] text-on-surface-variant/70 font-medium">Agence de voyage</p>
           </div>
         </div>
 
-        <p class="mt-3 text-[11px] text-on-surface-variant/60 font-medium text-center" *ngIf="trip.driverName">
-          <i class="fa-solid fa-id-badge text-[10px] mr-1 text-primary/70"></i>
-          Chauffeur : {{ trip.driverName }}
-        </p>
-      </div>
+        <dl class="mt-4 grid grid-cols-2 gap-2.5">
+          <div *ngIf="trip.bus" class="rounded-2xl bg-surface-container-low/60 px-3.5 py-3">
+            <dt class="text-[11px] font-semibold text-on-surface-variant/70">Bus</dt>
+            <dd class="text-sm font-bold text-on-surface mt-0.5 truncate">{{ trip.bus.registrationNumber }}</dd>
+          </div>
+          <div *ngIf="trip.bus" class="rounded-2xl bg-surface-container-low/60 px-3.5 py-3">
+            <dt class="text-[11px] font-semibold text-on-surface-variant/70">Capacité</dt>
+            <dd class="text-sm font-bold text-on-surface mt-0.5">{{ trip.bus.capacity }} places</dd>
+          </div>
+          <div *ngIf="trip.driverName" class="col-span-2 rounded-2xl bg-surface-container-low/60 px-3.5 py-3">
+            <dt class="text-[11px] font-semibold text-on-surface-variant/70">Chauffeur</dt>
+            <dd class="text-sm font-bold text-on-surface mt-0.5">{{ trip.driverName }}</dd>
+          </div>
+        </dl>
 
-      <!-- Point d'embarquement -->
-      <div class="bg-surface-container-lowest border border-outline-variant/20 rounded-[2rem] p-5 shadow-sm">
-        <h3 class="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-on-surface-variant/70 mb-3">
-          <i class="fa-solid fa-circle-dot text-primary text-[10px]"></i>
-          Point d'embarquement à {{ trip.departureCity }}
-        </h3>
-        <div class="space-y-2">
-          <button
-            *ngFor="let point of trip.boardingPoints"
-            (click)="selectBoardingPoint(point)"
-            [ngClass]="selectedBoardingPoint?.id === point.id ? 'border-primary bg-primary/5' : 'border-outline-variant/20 bg-surface-container-low/40'"
-            class="w-full text-left rounded-2xl border p-3.5 flex items-start gap-3 transition-all active:scale-[0.99]"
-          >
-            <span
-              [ngClass]="selectedBoardingPoint?.id === point.id ? 'border-primary bg-primary' : 'border-outline-variant/50 bg-transparent'"
-              class="mt-0.5 w-4 h-4 rounded-full border-2 flex-shrink-0 flex items-center justify-center"
+        <div *ngIf="amenities.length" class="mt-4">
+          <p class="text-[11px] font-semibold text-on-surface-variant/70 mb-2">À bord</p>
+          <ul class="flex flex-wrap gap-2">
+            <li
+              *ngFor="let amenity of amenities"
+              class="inline-flex items-center gap-1.5 rounded-full bg-surface-container-low px-3 py-1.5 text-xs font-semibold text-on-surface"
             >
-              <i *ngIf="selectedBoardingPoint?.id === point.id" class="fa-solid fa-check text-on-primary text-[8px]"></i>
-            </span>
-            <span class="min-w-0">
-              <span class="block text-sm font-bold text-on-surface">{{ point.name }}</span>
-              <span class="block text-[11px] text-on-surface-variant/60 mt-0.5 leading-relaxed">{{ point.address }}</span>
-            </span>
-          </button>
+              <i class="fa-solid text-[11px] text-primary" [ngClass]="amenity.icon"></i>
+              {{ amenity.label }}
+            </li>
+          </ul>
         </div>
-      </div>
+      </section>
 
-      <!-- Point de débarquement -->
-      <div class="bg-surface-container-lowest border border-outline-variant/20 rounded-[2rem] p-5 shadow-sm">
-        <h3 class="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-on-surface-variant/70 mb-3">
-          <i class="fa-solid fa-location-crosshairs text-secondary text-[10px]"></i>
-          Point de débarquement à {{ trip.arrivalCity }}
-        </h3>
-        <div class="space-y-2">
-          <button
-            *ngFor="let point of trip.deboardingPoints"
-            (click)="selectDeboardingPoint(point)"
-            [ngClass]="selectedDeboardingPoint?.id === point.id ? 'border-primary bg-primary/5' : 'border-outline-variant/20 bg-surface-container-low/40'"
-            class="w-full text-left rounded-2xl border p-3.5 flex items-start gap-3 transition-all active:scale-[0.99]"
-          >
-            <span
-              [ngClass]="selectedDeboardingPoint?.id === point.id ? 'border-primary bg-primary' : 'border-outline-variant/50 bg-transparent'"
-              class="mt-0.5 w-4 h-4 rounded-full border-2 flex-shrink-0 flex items-center justify-center"
+      <!-- 3. Disponibilité -->
+      <section class="bg-surface-container-lowest border border-outline-variant/20 rounded-[2rem] p-5 shadow-sm">
+        <div class="flex items-end justify-between gap-3">
+          <div>
+            <p class="text-[11px] font-semibold text-on-surface-variant/70">Places disponibles</p>
+            <p
+              class="font-title-lg text-xl font-black mt-0.5"
+              [ngClass]="isLowSeats ? 'text-rose-500' : 'text-on-surface'"
             >
-              <i *ngIf="selectedDeboardingPoint?.id === point.id" class="fa-solid fa-check text-on-primary text-[8px]"></i>
-            </span>
-            <span class="min-w-0">
-              <span class="block text-sm font-bold text-on-surface">{{ point.name }}</span>
-              <span class="block text-[11px] text-on-surface-variant/60 mt-0.5 leading-relaxed">{{ point.address }}</span>
-            </span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Places & tarif -->
-      <div class="bg-surface-container-lowest border border-outline-variant/20 rounded-[2rem] p-5 shadow-sm flex items-center justify-between">
-        <div>
-          <p class="text-[11px] font-semibold text-on-surface-variant/70">Tarif par place</p>
-          <p class="font-price-lg text-xl font-black text-primary mt-0.5">
-            {{ trip.pricePerSeat | number:'1.0-0' }} <span class="text-xs font-bold">FCFA</span>
+              {{ trip.availableSeats }}
+              <span class="text-sm font-bold text-on-surface-variant/70">sur {{ trip.maxSeats }}</span>
+            </p>
+          </div>
+          <p *ngIf="isLowSeats && trip.availableSeats > 0" class="text-[11px] font-bold text-rose-500">
+            Presque complet
           </p>
         </div>
-        <div class="text-right">
-          <p class="text-[11px] font-semibold text-on-surface-variant/70">Places disponibles</p>
-          <p
-            class="text-base font-black mt-0.5"
-            [ngClass]="trip.availableSeats < 10 ? 'text-rose-500' : 'text-on-surface'"
-          >
-            <i class="fa-solid fa-couch text-xs mr-1"></i>{{ trip.availableSeats }} / {{ trip.maxSeats }}
-          </p>
+        <div
+          class="mt-3 h-2 rounded-full bg-surface-container overflow-hidden"
+          role="progressbar"
+          [attr.aria-valuenow]="trip.availableSeats"
+          aria-valuemin="0"
+          [attr.aria-valuemax]="trip.maxSeats"
+          aria-label="Places disponibles"
+        >
+          <div
+            class="h-full rounded-full transition-all duration-500"
+            [ngClass]="isLowSeats ? 'bg-rose-500' : 'bg-primary'"
+            [style.width.%]="seatsLeftPercent"
+          ></div>
         </div>
-      </div>
+      </section>
+
+      <p class="px-2 text-center text-[11px] text-on-surface-variant/60 leading-relaxed">
+        Vous choisirez votre point de montée, de descente et vos places à l’étape suivante.
+      </p>
     </div>
   </main>
 
-  <!-- Barre d'action fixe -->
+  <!-- Barre d'action fixe : tarif + réservation -->
   <div
     *ngIf="!isLoading && !loadError && trip"
-    class="fixed bottom-0 inset-x-0 pb-10 z-30 bg-surface-container-lowest border-t border-outline-variant/20 px-5 py-4 max-w-[480px] mx-auto shadow-[0_-8px_24px_-8px_rgba(15,23,42,0.08)]"
+    class="action-bar fixed bottom-0 inset-x-0 z-30 bg-surface-container-lowest border-t border-outline-variant/20 px-5 pt-4 max-w-[480px] mx-auto shadow-[0_-8px_24px_-8px_rgba(15,23,42,0.08)]"
   >
-    <button
-      (click)="proceedToBooking()"
-      [disabled]="trip.availableSeats <= 0"
-      class="w-full bg-primary text-on-primary font-bold text-sm py-4 rounded-2xl shadow-lg shadow-primary/10 active:scale-[0.98] hover:brightness-95 transition-all flex justify-center items-center gap-2 disabled:opacity-50 disabled:pointer-events-none"
-    >
-      <span *ngIf="trip.availableSeats > 0">Continuer vers la réservation</span>
-      <span *ngIf="trip.availableSeats <= 0">Complet</span>
-      <i *ngIf="trip.availableSeats > 0" class="fa-solid fa-arrow-right text-xs"></i>
-    </button>
+    <div class="flex items-center gap-4">
+      <div class="shrink-0">
+        <p class="text-[11px] font-semibold text-on-surface-variant/70">Prix par place</p>
+        <p class="font-price-lg text-xl font-black text-primary leading-tight">
+          {{ trip.pricePerSeat | number:'1.0-0' }} <span class="text-xs font-bold">FCFA</span>
+        </p>
+      </div>
+      <button
+        (click)="proceedToBooking()"
+        [disabled]="trip.availableSeats <= 0"
+        class="flex-1 bg-primary text-on-primary font-bold text-sm py-4 rounded-2xl shadow-lg shadow-primary/10 active:scale-[0.98] hover:brightness-95 transition-all flex justify-center items-center gap-2 disabled:opacity-50 disabled:pointer-events-none"
+      >
+        <span *ngIf="trip.availableSeats > 0">Réserver</span>
+        <span *ngIf="trip.availableSeats <= 0">Complet</span>
+        <i *ngIf="trip.availableSeats > 0" class="fa-solid fa-arrow-right text-xs"></i>
+      </button>
+    </div>
   </div>
 </ion-content>

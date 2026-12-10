@@ -10,7 +10,7 @@ import { Observable, from, throwError } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
 import { AuthService } from '../services/auth.service';
 import { PartnerPermissionService } from '../services/partner-permission.service';
-import { environment } from '../../environments/environment';
+import { environment } from '../../environments/environment.prod';
 
 @Injectable()
 export class TokenInterceptor implements HttpInterceptor {
@@ -41,6 +41,7 @@ export class TokenInterceptor implements HttpInterceptor {
       url.includes('/auth/refresh') ||
       url.includes('/auth/forgot') ||
       url.includes('/auth/verify') ||
+      url.includes('/public/payment-config') ||
       url.includes('/auth/complete-profile')
     );
   }
